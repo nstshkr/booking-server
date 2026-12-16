@@ -9,7 +9,7 @@ from .routers import auth, bookings, rooms
 Base.metadata.create_all(bind=engine)
 
 
-def seed_admin() -> None:
+def seed_data() -> None:
     db = SessionLocal()
     try:
         if not db.query(models.User).filter(models.User.email == "admin@example.com").first():
@@ -20,12 +20,17 @@ def seed_admin() -> None:
                     is_admin=True,
                 )
             )
-            db.commit()
+        if db.query(models.Room).count() == 0:
+            db.add_all([
+                models.Room(name="Репетиционная №1", capacity=4, description="С фортепиано"),
+                models.Room(name="Репетиционная №2", capacity=6, description="С барабанной установкой"),
+            ])
+        db.commit()
     finally:
         db.close()
 
 
-seed_admin()
+seed_data()
 
 app = FastAPI(title="Rehearsal Room Booking API", version="1.0.0")
 
