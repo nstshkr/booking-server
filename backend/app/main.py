@@ -1,24 +1,31 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import Base, engine
+from . import models
+from .auth import hash_password
+from .database import Base, SessionLocal, engine
 from .routers import auth, bookings, rooms
 
 Base.metadata.create_all(bind=engine)
 
-from . import models
-from .auth import hash_password
-from .database import SessionLocal
 
-db = SessionLocal()
-if not db.query(models.User).filter(models.User.email == "admin@example.com").first():
-    db.add(models.User(
-        email="admin@example.com",
-        hashed_password=hash_password("admin123"),
-        is_admin=True,
-    ))
-    db.commit()
-db.close()
+def seed_admin() -> None:
+    db = SessionLocal()
+    try:
+        if not db.query(models.User).filter(models.User.email == "admin@example.com").first():
+            db.add(
+                models.User(
+                    email="admin@example.com",
+                    hashed_password=hash_password("admin123"),
+                    is_admin=True,
+                )
+            )
+            db.commit()
+    finally:
+        db.close()
+
+
+seed_admin()
 
 app = FastAPI(title="Rehearsal Room Booking API", version="1.0.0")
 
